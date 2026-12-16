@@ -49,11 +49,10 @@ jobs:
       contents: write
       pages: write
     steps:
-      - name: Check out the publishing branch
+      - name: Check out the repository
         uses: actions/checkout@v7
         with:
-          ref: gh-pages
-          path: published
+          persist-credentials: false
 
       - name: Download the built site
         uses: actions/download-artifact@v8
@@ -61,20 +60,18 @@ jobs:
           name: github-pages
           path: artifact
 
-      - name: Update gh-pages
+      - name: Prepare the site
         run: |
           mkdir site
           tar -xf artifact/artifact.tar -C site
           test -s site/index.html
-          rsync --archive --delete --exclude=/.git site/ published/
-          touch published/.nojekyll
-          git -C published config user.name "github-actions[bot]"
-          git -C published config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git -C published add --all
-          if ! git -C published diff --cached --quiet; then
-            git -C published commit -m "ci(pages): publish $GITHUB_SHA"
-            git -C published push origin HEAD:refs/heads/gh-pages
-          fi
+          touch site/.nojekyll
+
+      - name: Deploy with JamesIves
+        uses: JamesIves/github-pages-deploy-action@4.1.0
+        with:
+          branch: gh-pages
+          folder: site
 
       - name: Request a GitHub Pages build
         env:
